@@ -13,8 +13,8 @@ PURPOSE
        it fails immediately with a message naming the current holder.
 
 DESIGN NOTES
-  * Locks live under <root>/data/locks/ and are named by the SHA-1 of the target's path
-    relative to the root (SHA-1 is only a file-name hash here, not a security control).
+  * Locks live under <root>/data/locks/ and are named by the SHA-256 of the target's path
+    relative to the root.
   * A lock is "stale" when its holder pid is dead or when the lock file has not been
     touched for longer than its ttl_s. Stale locks may be reclaimed; every reclaim is
     appended to reclaim.log.jsonl so nothing is taken silently.
@@ -44,6 +44,8 @@ USAGE
 """
 import argparse, errno, hashlib, json, os, socket, sys, tempfile, time
 from datetime import datetime, timezone
+
+_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 
 
 class BlockedByLock(Exception):
@@ -128,12 +130,12 @@ def _locks_dir(root):
 def lock_path_for(path, root):
     """Map a target path to its lock-file path under <root>/data/locks.
 
-    The name is the SHA-1 hex digest of the target's path relative to the resolved root,
+    The name is the SHA-256 hex digest of the target's path relative to the resolved root,
     so the same file always maps to the same lock and file names stay short and safe.
     """
     rroot = _rp(root)
     rel = os.path.relpath(_rp(path), rroot)
-    return os.path.join(rroot, "data", "locks", hashlib.sha1(rel.encode()).hexdigest() + ".lock")
+    return os.path.join(rroot, "data", "locks", hashlib.sha256(rel.encode()).hexdigest() + ".lock")
 
 
 def _read_lock(lp):
@@ -186,7 +188,7 @@ def _create(lp, rec):
     O_EXCL makes creation fail with FileExistsError if another writer got there first;
     that error is the mutual-exclusion primitive and is handled by the callers.
     """
-    fd = os.open(lp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    fd = os.open(lp, os.O_CREAT | os.O_EXCL | os.O_WRONLY | _O_NOFOLLOW, 0o600)
     try:
         os.write(fd, json.dumps(rec).encode())
         os.fsync(fd)
@@ -207,7 +209,7 @@ def _log_reclaim(root, reclaimer, holder, reason, heartbeat, lp):
     os.makedirs(d, exist_ok=True)
     line = {"at": _iso(), "reclaimer": reclaimer, "reason": reason, "holder": holder,
             "holder_last_heartbeat": _iso(heartbeat) if heartbeat else None, "lock": lp}
-    fd = os.open(os.path.join(d, "reclaim.log.jsonl"), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o644)
+    fd = os.open(os.path.join(d, "reclaim.log.jsonl"), os.O_CREAT | os.O_APPEND | os.O_WRONLY | _O_NOFOLLOW, 0o600)
     try:
         os.write(fd, (json.dumps(line) + "\n").encode())
         os.fsync(fd)
@@ -249,7 +251,7 @@ def acquire(path, agent_id, session, root, ttl_s=300):
     # stale: serialize reclaimers with a guard file
     guard = lp + ".reclaim"
     try:
-        gfd = os.open(guard, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        gfd = os.open(guard, os.O_CREAT | os.O_EXCL | os.O_WRONLY | _O_NOFOLLOW, 0o600)
     except FileExistsError:
         try:
             if time.time() - os.stat(guard).st_mtime > 30:
@@ -458,7 +460,7 @@ def reclaim_stale(root, agent_id="reclaim-cli", session=None):
         lp = st["lock"]
         guard = lp + ".reclaim"
         try:
-            gfd = os.open(guard, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+            gfd = os.open(guard, os.O_CREAT | os.O_EXCL | os.O_WRONLY | _O_NOFOLLOW, 0o600)
         except FileExistsError:
             continue
         os.close(gfd)
