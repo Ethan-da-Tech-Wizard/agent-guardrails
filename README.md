@@ -2,7 +2,7 @@
 
 Three small safety tools for people who run AI agents and unattended jobs: one file that stops every cooperating worker, locks that stop silent overwrites, and scanners that stop credentials before they are committed.
 
-![license](https://img.shields.io/badge/license-MIT-blue) ![python](https://img.shields.io/badge/python-3.9%2B-blue) ![deps](https://img.shields.io/badge/dependencies-none-lightgrey) ![AI-assisted](https://img.shields.io/badge/AI--assisted-disclosed-lightgrey)
+[![tests](https://github.com/Ethan-da-Tech-Wizard/agent-guardrails/actions/workflows/tests.yml/badge.svg)](https://github.com/Ethan-da-Tech-Wizard/agent-guardrails/actions/workflows/tests.yml) ![license](https://img.shields.io/badge/license-MIT-blue) ![python](https://img.shields.io/badge/python-3.9%2B-blue) ![deps](https://img.shields.io/badge/dependencies-none-lightgrey) ![AI-assisted](https://img.shields.io/badge/AI--assisted-disclosed-lightgrey)
 
 **Status:** small, working, own tests only | **Tested on:** macOS, Python 3.9 (Linux untested, Windows not supported) | **Last test run:** 2026-11-21
 
@@ -107,6 +107,14 @@ Every setting is an optional environment variable. Nothing has to be filled in.
 | `SECRET_SCAN_SKIP_DIRS` | secret_scan_suite | none | comma-separated repo-relative folder prefixes to skip |
 
 Other switches are command-line flags (`--path`, `--task-root`, `--agent`, `--root`, `--expect`, `--expect-missing`, `--under`, `--regenerate-key`, `--reason`, `--install`, `--yes`, `--remove`, `--status`); each tool prints its usage with no arguments or `--help`. A line containing `secret-scan:allow` is skipped by the scanners (reviewed test fixtures).
+
+## Verified Live Execution
+
+Real terminal capture of `stop_latch`, `write_guards` (compare-and-swap stale-hash refusal + path-jail refusal), `secret_scan_suite` (synthetic `AKIA` test string interception without printing the secret), and all 195 unit tests passing across all 3 independent components:
+
+<p align="center">
+  <img src="assets/real-cli-proof.png" alt="agent-guardrails real CLI and unittest verification" width="900">
+</p>
 
 ## Tests & Visual Diagnostics
 
