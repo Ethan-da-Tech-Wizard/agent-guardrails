@@ -53,6 +53,13 @@ To see how this layer pairs with bounded-context orchestration and domain contra
 | `write_guards/` | single-writer locks, compare-and-swap writes, per-host file names, and a test-time signal safety net | [docs/write_guards.md](docs/write_guards.md) | [README](write_guards/README.md) |
 | `secret_scan_suite/` | credential scanner, git pre-commit and pre-push leak prevention, home-folder scan; never prints secrets | [docs/secret_scan_suite.md](docs/secret_scan_suite.md) | [README](secret_scan_suite/README.md) |
 
+## Install / Run with `uvx`
+
+```bash
+uvx --from git+https://github.com/Ethan-da-Tech-Wizard/agent-guardrails.git secret-scan check .
+uv tool install git+https://github.com/Ethan-da-Tech-Wizard/agent-guardrails.git  # installs stop-latch, write-guard, guarded-write, secret-scan, home-secret-scan, git-secret-hook
+```
+
 ## Quick start
 
 Needs Python 3.9+ and `git`. Every command below was run as written on 2026-11-21 (macOS, Python 3.9.6); outputs are pasted from that run (temporary folder names shortened to `$D`).

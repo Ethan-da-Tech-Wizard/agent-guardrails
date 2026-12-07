@@ -194,9 +194,18 @@ def enforce(name: str, interval: float = DEFAULT_INTERVAL, path: Path | None = N
     return watch(name, interval, path)
 
 
-if __name__ == "__main__":
+def main() -> int:
+    """CLI entry point: print whether the STOP file is present or absent.
+
+    Returns 0 on a readable state check, or 2 if the STOP file location cannot be read.
+    """
     try:
         print("STOP present" if stop_present() else "STOP absent")
+        return 0
     except OSError as exc:
         print(f"STOP unknown ({type(exc).__name__}: cannot read {STOP_FILE})")
-        sys.exit(2)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
