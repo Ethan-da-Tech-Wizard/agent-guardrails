@@ -35,6 +35,16 @@ flowchart LR
 
 The three components are independent: none imports another. Copy the one you need.
 
+## Domain-Driven Design (DDD) Role: Your Anti-Corruption Layer
+
+In a multi-agent system, `agent-guardrails` serves as the **Anti-Corruption Layer (ACL)** and **Aggregate Invariant Gate** protecting your repository and local environment from unverified agent mutations:
+
+- **Aggregate Invariant Gate (`write_guards`):** Enforces single-writer locks, compare-and-swap hashes, and path jails so concurrent agents cannot corrupt shared files or escape their declared task root.
+- **Anti-Corruption Layer (`secret_scan_suite`):** Intercepts credentials, private keys, and sensitive local identifiers at git hook boundaries before they can cross into version control.
+- **Bounded-Context Circuit Breaker (`stop_latch`):** Provides one shared `STOP` file that halts cooperating workers cleanly when an invariant breaks or human intervention is needed.
+
+To see how this layer pairs with bounded-context orchestration and domain contracts across flagship tools, read the architecture guide in [`magi_pact` — DDD for Multi-Agent Workflows](https://github.com/Ethan-da-Tech-Wizard/magi_pact/blob/main/docs/DDD_MULTI_AGENT_WORKFLOWS.md).
+
 ## Components
 
 | Component | One line | Docs | Component README |
