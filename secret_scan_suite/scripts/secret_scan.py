@@ -22,7 +22,8 @@
 # <<< HOW THIS WORKS
 """secret_scan: find real-looking credentials in a repository or workspace folder. Never prints a secret.
 
-  secret_scan.py check [PATH]    scan PATH (default: the CURRENT DIRECTORY); print file:line TYPE fingerprint; exit 1 if any NEW finding
+  secret_scan.py check [PATH] [--json]   scan PATH (default: the CURRENT DIRECTORY); print file:line TYPE fingerprint; exit 1 if any NEW finding
+                                 (--json prints one JSON object instead: root, complete, findings, new, items, problems)
   secret_scan.py accept [PATH]   record current findings as known (test fixtures, revoked keys), by fingerprint
 
 Files: git-tracked plus untracked-not-ignored, text, <1 MB. A finding is identified by a short sha256 of the match, so the
@@ -393,15 +394,24 @@ def main(a=None):
     Returns the exit status: 0 clean, 1 new findings or incomplete scan, 2 usage error or refused state folder (prints the docstring).
     """
     a = (a if a is not None else sys.argv[1:]) or ["check"]
-    if a[0] not in ("check", "accept") or len(a) > 2:
+    as_json = "--json" in a
+    a = [x for x in a if x != "--json"] or ["check"]
+    if a[0] not in ("check", "accept") or len(a) > 2 or (as_json and a[0] != "check"):
         print(__doc__); return 2
     root = Path(a[1] if len(a) == 2 else ".").expanduser().resolve()
     if not root.is_dir():
         print(f"secret_scan: not a folder: {root}", file=sys.stderr); return 2
     try:
         if a[0] == "check":
-            print(f"secret_scan: scanning {root} (state: {DIR})")
+            if not as_json:
+                print(f"secret_scan: scanning {root} (state: {DIR})")
             r, new = check(root)
+            if as_json:
+                # Metadata only (file, line, type, fp): a finding never carries the matched text.
+                items = [{"file": x["file"], "line": x["line"], "type": x["type"], "fp": x["fp"]} for x in new]
+                print(json.dumps({"root": str(root), "complete": r["complete"], "findings": r["findings"], "new": r["new"],
+                                  "items": items, "problems": r["problems"]}, indent=2))
+                return 0 if r["complete"] and not new else 1
             if not r["complete"]:
                 for key, message in r["problems"].items():
                     print(f"PROBLEM {key}: {message}")

@@ -269,6 +269,44 @@ class CommandLineTargetAndState(unittest.TestCase):
         (other / "note.txt").write_text("nothing\n")
         self.assertEqual(self.run_cli("check", cwd=other).returncode, 0)
 
+    def test_json_output_clean_findings_and_incomplete(self):
+        # Proves: `check --json` prints one valid JSON object (no banner), keeps exit codes, accepts --json before or after PATH,
+        # and never includes the secret text.
+        r = self.run_cli("check", "--json")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        out = json.loads(r.stdout)
+        self.assertEqual((out["complete"], out["findings"], out["new"]), (True, 1, 1))
+        self.assertEqual(out["root"], str(self.repo))
+        self.assertEqual([(i["file"], i["line"], i["type"]) for i in out["items"]], [("leak.env", 1, "aws-access-key")])
+        self.assertEqual(set(out["items"][0]), {"file", "line", "type", "fp"})
+        self.assertNotIn(AWS, r.stdout)
+        r2 = self.run_cli("--json", "check", str(self.repo))
+        self.assertEqual(json.loads(r2.stdout), out)
+        self.assertEqual(self.run_cli("check", "--json", str(self.repo)).returncode, 1)
+        # Clean tree: exit 0 and an empty items list.
+        clean = self.base / "clean"; clean.mkdir()
+        import subprocess
+        subprocess.run(["git", "init", "-q", str(clean)], check=True, env=self.env)
+        rc = self.run_cli("check", "--json", cwd=clean)
+        self.assertEqual(rc.returncode, 0, rc.stdout + rc.stderr)
+        cj = json.loads(rc.stdout)
+        self.assertEqual((cj["complete"], cj["findings"], cj["new"], cj["items"], cj["problems"]), (True, 0, 0, [], {}))
+        # Incomplete scan (corrupt baseline): complete=false, exit 1, a scan-unavailable problem, still valid JSON.
+        self.state.mkdir(parents=True, exist_ok=True)
+        (self.state / "secrets_known.json").write_text("not json")
+        ri = self.run_cli("check", "--json")
+        self.assertEqual(ri.returncode, 1, ri.stdout + ri.stderr)
+        ij = json.loads(ri.stdout)
+        self.assertFalse(ij["complete"])
+        self.assertIsNone(ij["findings"])
+        self.assertIn("secret:scan-unavailable", ij["problems"])
+
+    def test_json_flag_is_refused_for_accept(self):
+        # Proves: --json is check-only; accept --json is a usage error (exit 2) and records nothing.
+        r = self.run_cli("accept", "--json")
+        self.assertEqual(r.returncode, 2)
+        self.assertFalse((self.state / "secrets_known.json").exists())
+
     def test_explicit_path_argument_is_used(self):
         # Proves: `check PATH` scans PATH regardless of the cwd.
         r = self.run_cli("check", str(self.repo), cwd=self.base)
