@@ -141,7 +141,7 @@ Real terminal capture of `stop_latch`, `write_guards` (compare-and-swap stale-ha
 |---|---|---|---|
 | stop_latch | 13 | `python3 -B -m unittest discover -s scripts -p 'test_*.py'` | PASS |
 | write_guards | 57 | same | PASS |
-| secret_scan_suite | 125 | same | PASS |
+| secret_scan_suite | 127 | same | PASS |
 
 All 195 tests pass across Linux and macOS on Python 3.9 through 3.13. GitHub Actions executes the full matrix across Ubuntu and macOS on push and pull requests (`.github/workflows/tests.yml`).
 
@@ -167,7 +167,7 @@ All 195 tests pass across Linux and macOS on Python 3.9 through 3.13. GitHub Act
 │                                                                            │
 │ $ python3 -B -m unittest discover -s secret_scan_suite/scripts             │
 │ [SECRET-SCAN] Scanning added lines against known secret patterns           │
-│ [TEST] 125/125 tests PASS (tokens, private keys, cloud credentials)       │
+│ [TEST] 127/127 tests PASS (tokens, private keys, cloud credentials)       │
 │                                                                            │
 │ ══════════════════════════════════════════════════════════════════════════ │
 │ TOTAL: 195/195 tests PASS across all 3 safety components [VERDICT: CLEAN]  │

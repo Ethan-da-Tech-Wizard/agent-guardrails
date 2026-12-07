@@ -30,6 +30,7 @@ is touched; an existing hook is kept as `<name>.pre-secret-hook` and still runs;
 ```sh
 python3 scripts/secret_scan.py check            # scan the CURRENT DIRECTORY; exit 1 if any NEW finding
 python3 scripts/secret_scan.py check /path/repo # or scan an explicit folder (the folder holding scripts/ is never scanned implicitly)
+python3 scripts/secret_scan.py check --json      # same scan, one JSON object on stdout (file, line, type, fp only; never the secret) for CI
 python3 scripts/secret_scan.py accept [PATH]    # record current findings as known (rotate real keys first!)
 python3 scripts/git_secret_hook.py install REPO...   |  uninstall REPO...  |  status REPO... | --under DIR
 python3 scripts/git_secret_hook.py lock REPO     # every push from REPO fails; reports remotes   (unlock to undo)
@@ -98,5 +99,5 @@ Python 3.9 or newer, standard library only, no network, no packages to install. 
 - The hook does nothing when git does not run it: `git commit --no-verify`, `git -c core.hooksPath=...`, a `core.hooksPath` set after install, `SECRET_HOOK_SKIP`, or no `python3` on the PATH of the process that runs git (some GUI git clients; the installed hook then prints `secret scan SKIPPED` and exits 0). `git_secret_hook.py status` shows `INACTIVE` when `core.hooksPath` is set.
 - Fixture credentials in the tests are assembled from pieces at runtime; they are synthetic (one is the public AWS
   documentation example).
-- Status: usable, small, regex-based; tested on macOS, Python 3.9: 125 tests, all pass. Linux untested here.
+- Status: usable, small, regex-based; tested on macOS, Python 3.9: 127 tests, all pass. Linux untested here.
 - Licence: MIT, copyright TWU LLC. Notes: `CHANGES_FROM_SOURCE.md`.
