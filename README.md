@@ -6,6 +6,8 @@ Three small safety tools for people who run AI agents and unattended jobs: one f
 
 **Status:** small, working, own tests only | **Tested on:** macOS, Python 3.9 (Linux untested, Windows not supported) | **Last test run:** 2026-11-21
 
+![agent-guardrails terminal demo](docs/assets/agent_guardrails_demo.gif)
+
 ## Why it exists
 
 Agents and background jobs fail in quiet ways: they keep running when you need them stopped, two writers silently overwrite each other, a test sends a signal to every process you own, and a key gets committed before anyone notices. Each tool here turns one of those into a loud, early, recoverable error. Everything is Python standard library, no network, nothing to install.
